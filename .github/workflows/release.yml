@@ -23,6 +23,18 @@ jobs:
         uses: actions/setup-node@v1
         with:
           node-version: "14.x" # You might need to adjust this value to your own version
+      - name: Validate release version
+        run: |
+          node - <<'NODE'
+          const manifest = require('./manifest.json');
+          const pkg = require('./package.json');
+          const tag = process.env.GITHUB_REF_NAME;
+
+          if (manifest.version !== tag || pkg.version !== tag) {
+            console.error(`Release tag ${tag} does not match manifest.json (${manifest.version}) and package.json (${pkg.version}).`);
+            process.exit(1);
+          }
+          NODE
       - name: Build
         id: build
         run: |
@@ -32,7 +44,7 @@ jobs:
           cp main.js manifest.json styles.css ${{ env.PLUGIN_NAME }}
           zip -r ${{ env.PLUGIN_NAME }}.zip ${{ env.PLUGIN_NAME }}
           ls
-          echo "::set-output name=tag_name::$(git tag --sort version:refname | tail -n 1)"
+          echo "tag_name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
       - name: Create Release
         id: create_release
         uses: actions/create-release@v1
