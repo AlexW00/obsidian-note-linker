@@ -43,14 +43,11 @@ impl LinkTargetCandidate {
         let mut _replacement_candidates: Vec<PreferrableItem> = vec![];
 
         let mut case_sensitive_match_index: Option<usize> = None;
-        let mut case_insensitive_match_index: Option<usize> = None;
 
         seen_candidates.insert(title.clone());
         _replacement_candidates.push(PreferrableItem::new(title.clone(), false));
         if title == matched_text {
             case_sensitive_match_index = Some(0);
-        } else if title.eq_ignore_ascii_case(matched_text) {
-            case_insensitive_match_index = Some(0);
         }
 
         aliases.iter().for_each(|alias| {
@@ -62,10 +59,6 @@ impl LinkTargetCandidate {
 
             if alias == matched_text && case_sensitive_match_index.is_none() {
                 case_sensitive_match_index = Some(candidate_index);
-            } else if alias.eq_ignore_ascii_case(matched_text)
-                && case_insensitive_match_index.is_none()
-            {
-                case_insensitive_match_index = Some(candidate_index);
             }
 
             seen_candidates.insert(alias.clone());
@@ -73,12 +66,10 @@ impl LinkTargetCandidate {
             _replacement_candidates.push(replacement_candidate_alias);
         });
 
-        let preferred_index = case_sensitive_match_index
-            .or(case_insensitive_match_index)
-            .unwrap_or(0);
-
-        if let Some(preferred_candidate) = _replacement_candidates.get_mut(preferred_index) {
-            preferred_candidate.is_preferred = true;
+        if let Some(preferred_index) = case_sensitive_match_index {
+            if let Some(preferred_candidate) = _replacement_candidates.get_mut(preferred_index) {
+                preferred_candidate.is_preferred = true;
+            }
         }
 
         LinkTargetCandidate {
@@ -95,4 +86,78 @@ pub fn link_target_candidate_vec_into_array(link_target_candidates: Vec<LinkTarg
         link_target_candidates_array.push(&link_target_candidate.into());
     }
     link_target_candidates_array
+}
+
+#[cfg(test)]
+mod tests {
+    use super::LinkTargetCandidate;
+
+    fn preferred_contents(candidate: &LinkTargetCandidate) -> Vec<String> {
+        candidate
+            ._replacement_candidates
+            .iter()
+            .filter(|item| item.is_preferred)
+            .map(|item| item.content.clone())
+            .collect()
+    }
+
+    #[test]
+    fn prefers_exact_alias_match() {
+        let title = "JavaScript".to_string();
+        let aliases = vec!["JS".to_string(), "ECMAScript".to_string()];
+
+        let candidate = LinkTargetCandidate::new(
+            title,
+            "notes/javascript.md".to_string(),
+            &aliases,
+            "JS",
+        );
+
+        assert_eq!(preferred_contents(&candidate), vec!["JS".to_string()]);
+    }
+
+    #[test]
+    fn prefers_exact_title_match() {
+        let title = "JavaScript".to_string();
+        let aliases = vec!["JS".to_string(), "ECMAScript".to_string()];
+
+        let candidate = LinkTargetCandidate::new(
+            title,
+            "notes/javascript.md".to_string(),
+            &aliases,
+            "JavaScript",
+        );
+
+        assert_eq!(preferred_contents(&candidate), vec!["JavaScript".to_string()]);
+    }
+
+    #[test]
+    fn does_not_prefer_case_only_mismatch() {
+        let title = "JavaScript".to_string();
+        let aliases = vec!["JS".to_string(), "ECMAScript".to_string()];
+
+        let candidate = LinkTargetCandidate::new(
+            title,
+            "notes/javascript.md".to_string(),
+            &aliases,
+            "javascript",
+        );
+
+        assert!(preferred_contents(&candidate).is_empty());
+    }
+
+    #[test]
+    fn does_not_prefer_when_no_exact_match_exists() {
+        let title = "JavaScript".to_string();
+        let aliases = vec!["JS".to_string(), "ECMAScript".to_string()];
+
+        let candidate = LinkTargetCandidate::new(
+            title,
+            "notes/javascript.md".to_string(),
+            &aliases,
+            "TypeScript",
+        );
+
+        assert!(preferred_contents(&candidate).is_empty());
+    }
 }
