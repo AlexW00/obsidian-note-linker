@@ -160,6 +160,21 @@ button {
 	flex-direction: row;
 }
 
+.replacement-item.case-mismatch {
+	background: var(--warning-background-color);
+	border-radius: var(--small-round-borders);
+	padding-left: var(--small-padding);
+	padding-right: var(--small-padding);
+}
+
+.replacement-item > .alias-attention {
+	margin-left: var(--small-margin);
+	font-size: var(--small-font-size);
+	color: var(--text-normal);
+	font-style: italic;
+	white-space: nowrap;
+}
+
 .replacement-item > .matched-text {
 	white-space: nowrap;
 }

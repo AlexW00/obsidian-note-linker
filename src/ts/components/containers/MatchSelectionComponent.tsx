@@ -33,6 +33,42 @@ export const MatchSelectionComponent = ({
         return noteFiles
     });
 
+    const createReplacement = (
+        result: LinkFinderResult,
+        match: LinkMatch,
+        candidate: LinkTargetCandidate,
+        replacementCandidate: PreferrableItem
+    ): Replacement => {
+        return new Replacement(
+            match.position,
+            fileManager.generateMarkdownLink(
+                noteFiles.get(candidate.path),
+                result.note.path,
+                null,
+                replacementCandidate.content == candidate.title
+                    ? null
+                    : replacementCandidate.content
+            ),
+            replacementCandidate.content,
+            candidate.path
+        )
+    }
+
+    const findPreferredReplacement = (
+        result: LinkFinderResult,
+        match: LinkMatch
+    ): Replacement | undefined => {
+        for (const candidate of match.linkTargetCandidates) {
+            for (const replacementCandidate of candidate.replacementCandidates) {
+                if (replacementCandidate.isPreferred) {
+                    return createReplacement(result, match, candidate, replacementCandidate);
+                }
+            }
+        }
+
+        return undefined;
+    }
+
     const initNoteChangeOperations = (linkFinderResults: Array<LinkFinderResult>) => {
         const operations: Map<string, NoteChangeOperation> = new Map;
         linkFinderResults.forEach((result: LinkFinderResult) => {
@@ -40,28 +76,10 @@ export const MatchSelectionComponent = ({
             const content = result.note.content;
             const replacements: Array<Replacement> = [];
             result.linkMatches.forEach((match: LinkMatch) => {
-                match.linkTargetCandidates.forEach((candidate: LinkTargetCandidate) => {
-                    candidate.replacementCandidates.forEach((replacementCandidate: PreferrableItem) => {
-                        if (replacementCandidate.isPreferred) {
-                            replacements.push(
-                                new Replacement(
-                                    match.position,
-                                    fileManager.generateMarkdownLink(
-                                        noteFiles.get(candidate.path),
-                                        result.note.path,
-                                        null,
-                                        replacementCandidate.content == result.note.title
-                                            ? null
-                                            : replacementCandidate.content
-                                    ),
-                                    replacementCandidate.content,
-                                    candidate.path
-                                )
-                            )
-                            return;
-                        }
-                    })
-                })
+                const preferredReplacement = findPreferredReplacement(result, match);
+                if (preferredReplacement !== undefined) {
+                    replacements.push(preferredReplacement);
+                }
             })
             if (replacements.length > 0) operations.set(path, new NoteChangeOperation(
                 path,

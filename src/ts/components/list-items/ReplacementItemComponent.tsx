@@ -29,6 +29,9 @@ export const ReplacementItemComponent = ({
             selectedReplacement.originalSubstitute == replacementCandidate.content
     }, [selectedReplacement]);
 
+    const isCaseOnlyMismatch = replacementCandidate.content !== linkMatch.matchedText &&
+        replacementCandidate.content.toLowerCase() === linkMatch.matchedText.toLowerCase();
+
 
     const subtractReplacement = () => {
         setSelectedReplacement(undefined);
@@ -45,7 +48,7 @@ export const ReplacementItemComponent = ({
                 noteFiles.get(candidate.path),
                 parentNote.path,
                 null,
-                replacementCandidate.content == parentNote.title
+                replacementCandidate.content == candidate.title
                     ? null
                     : replacementCandidate.content
             ),
@@ -58,7 +61,7 @@ export const ReplacementItemComponent = ({
     }
 
     return (
-        <li className={"replacement-item"}
+        <li className={`replacement-item ${isCaseOnlyMismatch ? "case-mismatch" : ""}`}
             onClick={() => handleSelect(replacementCandidate, linkTargetCandidate, !isSelected(), linkMatch)}>
             <input
                 className={"task-list-item-checkbox"}
@@ -70,6 +73,11 @@ export const ReplacementItemComponent = ({
             <span className={"matched-text"}>
                 "{replacementCandidate.content}"
             </span>
+            {isCaseOnlyMismatch && (
+                <span className={"alias-attention"}>
+                    Case mismatch: consider adding "{linkMatch.matchedText}" as an alias.
+                </span>
+            )}
             <div className={"replacement-context"}>
                 <span className={"arrow-icon"}>→</span>
                 <span className={"context-tail"}>
